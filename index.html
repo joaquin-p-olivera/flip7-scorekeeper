@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flip 7 marcador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f6,#08201f);--card:light-dark(#fff,#0f2e2c);--ink:light-dark(#0f1d1c,#eaf4f2);--mute:light-dark(#5b6b69,#9db4b0);--teal:#0e5c57;--num:light-dark(#0e5c57,#ffc42e);--coral:#ff5a3c;--gold:#ffc42e;--line:light-dark(#dfe7e5,#1d4542)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.box{background:var(--card);border-radius:16px;padding:16px;margin-top:16px;border:1px solid var(--line)}
+.box h2{font-size:22px}
+.sec{background:var(--line);color:var(--ink)}
+.small{min-height:36px;padding:0 12px;font-size:13px}
+.mute{font-size:13px;color:var(--mute);margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--teal);color:#fff;padding:20px 0 64px}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:40px}
+header h1 span{color:var(--gold)}
+header p{margin:2px 0 0;opacity:.85;font-size:14px}
+.ghost{background:rgba(255,255,255,.14);color:#fff}
+</style>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Flip <span>7</span></h1>
+      <p id="sub">Ronda 1 · meta 200 puntos</p>
+    </div>
+    <button class="ghost" id="newBtn">Nueva partida</button>
+  </div>
+</header>
+
+<style>
+main{margin-top:-48px;padding-bottom:40px}
+.board{display:grid;gap:10px}
+.p{background:var(--card);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.08);border:2px solid transparent}
+.p.lead{border-color:var(--gold)}
+.p.win{border-color:var(--coral);background:light-dark(#fff1ee,#3a1c16)}
+.p.off{opacity:.55}
+.name{font-weight:700;font-size:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:700;background:var(--gold);color:#3a2a00;border-radius:99px;padding:2px 8px}
+.p.win .tag{background:var(--coral);color:#fff}
+.tag.out{background:var(--line);color:var(--mute)}
+.tot{font-size:40px;text-align:right}
+.tot small{font-family:Inter,sans-serif;font-size:13px;color:var(--mute);font-weight:600;display:block;line-height:1.2}
+.bar{grid-column:1/-1;height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .4s}
+.p.lead .bar i{background:var(--gold)}.p.win .bar i{background:var(--coral)}
+</style>
+<main class="wrap">
+  <section class="board" id="board"></section>
+
+<style>
+.banner{display:none;background:var(--coral);color:#fff;border-radius:16px;padding:18px;margin-top:16px;text-align:center}
+.banner.on{display:block}
+.banner .big{font-size:32px}
+</style>
+  <div class="banner" id="banner"><div class="big" id="winText"></div><p style="margin:6px 0 12px">Llegó a 200 con el mayor puntaje: +1 en la tabla global.</p><button class="ghost" id="newBtn2">Jugar otra</button></div>
+
+<style>
+.round h2{font-size:24px;margin-bottom:12px}
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.inputs label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+.inputs input{font:700 22px Inter,sans-serif;height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
+.inputs input:focus{border-color:var(--teal)}
+.acts{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.primary{background:var(--coral);color:#fff;flex:1;font-size:18px;min-height:52px}
+</style>
+  <section class="box round" id="roundBox">
+    <h2 id="roundTitle">Ronda 1</h2>
+    <form id="form" class="inputs"></form>
+    <div class="acts">
+      <button class="primary" id="addBtn" type="button">Sumar ronda</button>
+      <button class="sec" id="undoBtn" type="button">Deshacer</button>
+    </div>
+    <p class="mute" style="margin-top:10px" id="hint">Vacío cuenta como 0 (se pasó o se plantó sin puntos). Enter salta al siguiente.</p>
+  </section>
+
+<style>
+.ghead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}
+.w{background:var(--bg);border-radius:12px;padding:10px 6px;text-align:center;border:2px solid transparent}
+.w.top{border-color:var(--gold)}
+.w b{display:block;font-size:13px;font-weight:600;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w .big{font-size:32px;color:var(--num)}
+.past{margin:12px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
+.past li{padding:6px 0;border-top:1px solid var(--line)}
+.past li b{color:var(--ink)}
+</style>
+  <section class="box">
+    <div class="ghead">
+      <div><h2>Tabla global</h2><p class="mute" id="gsub">Partidas ganadas</p></div>
+      <button class="sec small" id="resetG" type="button">Reiniciar global a 0</button>
+    </div>
+    <div class="wins" id="wins"></div>
+    <ul class="past" id="past"></ul>
+  </section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;color:var(--mute)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.na{color:var(--mute)}
+tfoot td{font-weight:700;border:0;color:var(--ink)}
+.scroll{overflow-x:auto}
+</style>
+  <section class="box">
+    <h2 style="margin-bottom:8px">Historial</h2>
+    <div class="scroll" id="hist"></div>
+  </section>
+
+<style>
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pl:first-of-type{border-top:0}
+.pl input[type=text],.addp input{font:600 16px Inter,sans-serif;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
+.sw{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer;min-height:44px}
+.sw input{appearance:none;width:44px;height:26px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .2s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw input:checked{background:var(--teal)}
+.sw input:checked::after{left:21px}
+.del{background:transparent;color:var(--coral);font-size:22px;padding:0 10px;min-width:44px}
+.addp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.addp button{background:var(--teal);color:#fff}
+</style>
+  <section class="box">
+    <h2>Jugadores</h2>
+    <p class="mute" style="margin-bottom:6px">Apagá a quien no juega: no carga puntos en las rondas y conserva lo que ya tiene. Tocá el nombre para cambiarlo.</p>
+    <div id="plist"></div>
+    <form class="addp" id="addForm">
+      <input id="newName" type="text" placeholder="Nombre del nuevo jugador" maxlength="20" autocomplete="off">
+      <button type="submit">Agregar</button>
+    </form>
+  </section>
+</main>
+
+<div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);place-items:center;padding:16px;z-index:9">
+  <div style="background:var(--card);border-radius:16px;padding:20px;max-width:340px;width:100%">
+    <p style="margin:0 0 14px;font-weight:600" id="dlgMsg"></p>
+    <div class="acts"><button class="primary" id="yes">Sí</button><button class="sec" id="no">Cancelar</button></div>
+  </div>
+</div>
+
+<script>
+{
+const GOAL=200,KEY='flip7-score-v1',GKEY='flip7-global-v1',PKEY='flip7-players-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+
+let players=load(PKEY)||[];
+let rounds=load(KEY)||[];
+let games=load(GKEY)||[];
+
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(rounds));localStorage.setItem(GKEY,JSON.stringify(games));localStorage.setItem(PKEY,JSON.stringify(players))}catch(e){}};
+const byId=id=>players.find(p=>p.id===id);
+const active=()=>players.filter(p=>p.on);
+const totals=()=>{const t={};players.forEach(p=>t[p.id]=rounds.reduce((s,r)=>s+(r[p.id]||0),0));return t};
+function winner(t){
+  const vals=players.map(p=>t[p.id]);
+  if(!vals.length)return null;
+  const m=Math.max(...vals);
+  if(m<GOAL)return null;
+  const top=players.filter(p=>t[p.id]===m);
+  return top.length===1?top[0].id:null;
+}
+const played=(id)=>rounds.some(r=>id in r);
+
+function renderInputs(){
+  const a=active();
+  $('form').innerHTML=a.map((p,k)=>`<label for="in${p.id}">${esc(p.name)}<input id="in${p.id}" data-k="${k}" type="number" inputmode="numeric" min="0" placeholder="0" enterkeyhint="${k<a.length-1?'next':'done'}"></label>`).join('');
+}
+
+function renderPlayers(){
+  const t=totals();
+  $('plist').innerHTML=players.map(p=>`<div class="pl">
+    <input type="text" value="${esc(p.name)}" data-ren="${p.id}" maxlength="20" aria-label="Nombre">
+    <label class="sw"><input type="checkbox" data-tog="${p.id}" ${p.on?'checked':''}>${p.on?'Juega':'No juega'}</label>
+    <button class="del" type="button" data-del="${p.id}" aria-label="Eliminar ${esc(p.name)}" ${t[p.id]>0?'disabled title="Tiene puntos en esta partida"':''}>×</button>
+  </div>`).join('');
+}
+
+function render(){
+  const t=totals(),w=winner(t),done=w!==null;
+  const vals=players.map(p=>t[p.id]),max=vals.length?Math.max(...vals):0;
+  const order=[...players].sort((a,b)=>t[b.id]-t[a.id]);
+  $('board').innerHTML=order.map(p=>{
+    const cls=done&&p.id===w?'win':(!done&&max>0&&t[p.id]===max?'lead':'');
+    const tag=cls==='win'?'Ganó':cls==='lead'?'Punta':'';
+    const left=Math.max(GOAL-t[p.id],0);
+    return `<div class="p ${cls} ${p.on?'':'off'}"><div class="name">${esc(p.name)}${tag?`<span class="tag">${tag}</span>`:''}${p.on?'':'<span class="tag out">No juega</span>'}</div>
+      <div class="tot big">${t[p.id]}<small>${left?`faltan ${left}`:'¡llegó!'}</small></div>
+      <div class="bar"><i style="width:${Math.min(t[p.id]/GOAL*100,100)}%"></i></div></div>`}).join('')
+    ||`<div class="p"><div><div class="name">Todavía no hay jugadores</div><p class="mute">Agregalos en la sección Jugadores, al final de la página.</p></div><button class="sec small" type="button" id="goPlayers">Agregar</button></div>`;
+  $('goPlayers')?.addEventListener('click',()=>{$('newName').scrollIntoView({behavior:'smooth',block:'center'});$('newName').focus({preventScroll:true})});
+  const n=rounds.length+1;
+  $('sub').textContent=done?`Terminó en ${rounds.length} rondas`:`Ronda ${n} · meta ${GOAL} puntos`;
+  $('roundTitle').textContent=!done&&max>=GOAL?`Ronda ${n} · desempate`:`Ronda ${n}`;
+  $('roundBox').style.display=done?'none':'';
+  $('banner').classList.toggle('on',done);
+  if(done)$('winText').textContent=`¡Ganó ${byId(w).name} con ${t[w]}!`;
+  $('addBtn').disabled=!active().length;
+  $('hint').textContent=active().length?'Vacío cuenta como 0 (se pasó o se plantó sin puntos). Enter salta al siguiente.':(players.length?'No hay jugadores activos. Activá alguno abajo en Jugadores.':'Agregá jugadores abajo para empezar.');
+  $('undoBtn').disabled=!rounds.length;
+
+  const cols=players.filter(p=>p.on||played(p.id));
+  $('hist').innerHTML=rounds.length?`<table><thead><tr><th>#</th>${cols.map(p=>`<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${
+    rounds.map((r,k)=>`<tr><td>${k+1}</td>${cols.map(p=>p.id in r?`<td>${r[p.id]}</td>`:'<td class="na">–</td>').join('')}</tr>`).reverse().join('')
+  }</tbody><tfoot><tr><td>Total</td>${cols.map(p=>`<td>${t[p.id]}</td>`).join('')}</tr></tfoot></table>`:'<p class="mute">Todavía no hay rondas.</p>';
+
+  renderGlobal(w,t);
+  renderPlayers();
+  save();
+}
+
+function renderGlobal(w,t){
+  // finished games plus the current one if it already has a winner
+  const all=w!==null?[...games,{w,name:byId(w).name,pts:t[w],r:rounds.length}]:games;
+  const wins=players.map(p=>all.filter(g=>g.w===p.id).length);
+  const top=Math.max(0,...wins);
+  $('wins').innerHTML=players.map((p,i)=>`<div class="w ${top>0&&wins[i]===top?'top':''}"><b>${esc(p.name)}</b><span class="big">${wins[i]}</span></div>`).join('');
+  $('gsub').textContent=all.length?`${all.length} ${all.length===1?'partida jugada':'partidas jugadas'}`:'Todavía no terminó ninguna partida';
+  $('past').innerHTML=all.map((g,k)=>`<li>Partida ${k+1}: <b>${esc(byId(g.w)?.name||g.name)}</b> con ${g.pts} · ${g.r} rondas</li>`).reverse().slice(0,8).join('');
+  $('resetG').disabled=!all.length;
+}
+
+function addRound(){
+  const a=active();if(!a.length)return;
+  const r={};
+  a.forEach(p=>{const v=parseInt($('in'+p.id).value,10);r[p.id]=isNaN(v)||v<0?0:v;$('in'+p.id).value=''});
+  rounds.push(r);
+  render();
+  if(winner(totals())===null)$('in'+a[0].id)?.focus();
+  else window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function newGame(){
+  const t=totals(),w=winner(t);
+  if(w!==null)games.push({w,name:byId(w).name,pts:t[w],r:rounds.length});
+  rounds=[];
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+let onYes=null;
+function ask(msg,fn){$('dlgMsg').textContent=msg;onYes=fn;$('dlg').style.display='grid'}
+
+$('addBtn').addEventListener('click',addRound);
+$('form').addEventListener('submit',e=>e.preventDefault());
+$('form').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target.dataset.k)return;
+  e.preventDefault();
+  const ins=[...$('form').querySelectorAll('input')],k=+e.target.dataset.k;
+  if(k<ins.length-1)ins[k+1].focus();else addRound();
+});
+$('undoBtn').addEventListener('click',()=>{if(rounds.length){rounds.pop();render()}});
+$('newBtn').addEventListener('click',()=>{
+  if(winner(totals())!==null||!rounds.length)return newGame();
+  ask('¿Arrancar una partida nueva? Esta partida no terminó, así que nadie suma en la tabla global.',newGame);
+});
+$('newBtn2').addEventListener('click',newGame);
+$('resetG').addEventListener('click',()=>ask('¿Reiniciar la tabla global a 0? Se borran todas las partidas ganadas (incluida la actual si ya tiene ganador). No se puede deshacer.',()=>{
+  games=[];
+  if(winner(totals())!==null)rounds=[];
+  render();
+}));
+$('no').addEventListener('click',()=>{$('dlg').style.display='none'});
+$('yes').addEventListener('click',()=>{$('dlg').style.display='none';if(onYes)onYes();onYes=null});
+
+$('plist').addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.tog){byId(+el.dataset.tog).on=el.checked;renderInputs();render()}
+  if(el.dataset.ren){
+    const name=el.value.trim();
+    if(name)byId(+el.dataset.ren).name=name;
+    renderInputs();render();
+  }
+});
+$('plist').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  const p=byId(+b.dataset.del);
+  ask(`¿Eliminar a ${p.name}? Sus partidas ganadas quedan en el historial global con su nombre.`,()=>{
+    rounds.forEach(r=>delete r[p.id]);
+    players=players.filter(x=>x.id!==p.id);
+    renderInputs();render();
+  });
+});
+$('addForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('newName').value.trim();if(!name)return;
+  // never reuse an id from a deleted player, so their global wins don't transfer
+  const id=Math.max(-1,...players.map(p=>p.id),...games.map(g=>g.w))+1;
+  players.push({id,name,on:true});
+  $('newName').value='';
+  renderInputs();render();
+});
+
+renderInputs();
+render();
+}
+</script>
+</body>
+</html>
