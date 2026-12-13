@@ -100,11 +100,18 @@ main{margin-top:-48px;padding-bottom:40px}
 .past{margin:12px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
 .past li{padding:6px 0;border-top:1px solid var(--line)}
 .past li b{color:var(--ink)}
+.adj{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.adj button{min-height:36px;min-width:40px;padding:0;font-size:20px;line-height:1;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.adj button[data-inc]{background:var(--teal);color:#fff;border-color:var(--teal)}
+#editG.on{background:var(--teal);color:#fff}
 </style>
   <section class="box">
     <div class="ghead">
       <div><h2>Tabla global</h2><p class="mute" id="gsub">Partidas ganadas</p></div>
-      <button class="sec small" id="resetG" type="button">Reiniciar global a 0</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="sec small" id="editG" type="button">Editar</button>
+        <button class="sec small" id="resetG" type="button">Reiniciar global a 0</button>
+      </div>
     </div>
     <div class="wins" id="wins"></div>
     <ul class="past" id="past"></ul>
@@ -165,6 +172,7 @@ const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 let players=load(PKEY)||[];
 let rounds=load(KEY)||[];
 let games=load(GKEY)||[];
+let editing=false;
 
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(rounds));localStorage.setItem(GKEY,JSON.stringify(games));localStorage.setItem(PKEY,JSON.stringify(players))}catch(e){}};
 const byId=id=>players.find(p=>p.id===id);
@@ -232,10 +240,15 @@ function renderGlobal(w,t){
   const all=w!==null?[...games,{w,name:byId(w).name,pts:t[w],r:rounds.length}]:games;
   const wins=players.map(p=>all.filter(g=>g.w===p.id).length);
   const top=Math.max(0,...wins);
-  $('wins').innerHTML=players.map((p,i)=>`<div class="w ${top>0&&wins[i]===top?'top':''}"><b>${esc(p.name)}</b><span class="big">${wins[i]}</span></div>`).join('');
-  $('gsub').textContent=all.length?`${all.length} ${all.length===1?'partida jugada':'partidas jugadas'}`:'Todavía no terminó ninguna partida';
-  $('past').innerHTML=all.map((g,k)=>`<li>Partida ${k+1}: <b>${esc(byId(g.w)?.name||g.name)}</b> con ${g.pts} · ${g.r} rondas</li>`).reverse().slice(0,8).join('');
+  $('wins').innerHTML=players.map((p,i)=>`<div class="w ${top>0&&wins[i]===top?'top':''}"><b>${esc(p.name)}</b><span class="big">${wins[i]}</span>${editing?`<div class="adj">
+      <button type="button" data-dec="${p.id}" aria-label="Restar una partida a ${esc(p.name)}" ${games.some(g=>g.w===p.id)?'':'disabled'}>−</button>
+      <button type="button" data-inc="${p.id}" aria-label="Sumar una partida a ${esc(p.name)}">+</button></div>`:''}</div>`).join('');
+  $('gsub').textContent=editing?'Sumá o restá partidas jugadas fuera de la app':all.length?`${all.length} ${all.length===1?'partida jugada':'partidas jugadas'}`:'Todavía no terminó ninguna partida';
+  $('past').innerHTML=all.map((g,k)=>`<li>Partida ${k+1}: <b>${esc(byId(g.w)?.name||g.name)}</b> ${g.manual?'· cargada a mano':`con ${g.pts} · ${g.r} rondas`}</li>`).reverse().slice(0,8).join('');
   $('resetG').disabled=!all.length;
+  $('editG').textContent=editing?'Listo':'Editar';
+  $('editG').classList.toggle('on',editing);
+  $('editG').disabled=!players.length;
 }
 
 function addRound(){
@@ -278,6 +291,18 @@ $('resetG').addEventListener('click',()=>ask('¿Reiniciar la tabla global a 0? S
   if(winner(totals())!==null)rounds=[];
   render();
 }));
+$('editG').addEventListener('click',()=>{editing=!editing;render()});
+$('wins').addEventListener('click',e=>{
+  const inc=e.target.closest('[data-inc]'),dec=e.target.closest('[data-dec]');
+  if(inc){const p=byId(+inc.dataset.inc);games.push({w:p.id,name:p.name,manual:true});render()}
+  if(dec){
+    // remove this player's most recent saved win, preferring ones loaded by hand
+    const id=+dec.dataset.dec;
+    let i=games.findLastIndex(g=>g.w===id&&g.manual);
+    if(i<0)i=games.findLastIndex(g=>g.w===id);
+    if(i>=0){games.splice(i,1);render()}
+  }
+});
 $('no').addEventListener('click',()=>{$('dlg').style.display='none'});
 $('yes').addEventListener('click',()=>{$('dlg').style.display='none';if(onYes)onYes();onYes=null});
 
